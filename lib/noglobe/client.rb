@@ -143,7 +143,8 @@ module Noglobe
       @connection.link(@public_url, "GET", object_path(bucket, key), seconds(expires_in, 1, 366 * DAY), query, now)
     end
 
-    # A link that takes one PUT with the content, for 1 second to 7 days.
+    # A link that takes a PUT with the content, for 1 second to 7 days. Until
+    # then it can be used again; the last upload stays.
     def create_upload_link(bucket, key, expires_in:)
       @connection.link(@public_url, "PUT", object_path(bucket, key), seconds(expires_in, 1, 7 * DAY), {}, Time.now)
     end

@@ -7,11 +7,10 @@ can do.
 
 ## Install
 
-Ruby 2.6 or newer. No dependencies. The library is not on RubyGems yet; add it to your
-`Gemfile`:
+Ruby 2.6 or newer. No dependencies.
 
-```ruby
-gem "noglobe", git: "https://github.com/noglobeio/noglobe-ruby"
+```sh
+bundle add noglobe     # or: gem install noglobe
 ```
 
 ## Example
@@ -66,6 +65,6 @@ still change until noglobe 1.0.
 
 ## Licence
 
-[Apache-2.0](LICENSE). The code is written in the
+[Apache-2.0](https://github.com/noglobeio/noglobe-ruby/blob/main/LICENSE). The code is written in the
 [noglobe repository](https://github.com/noglobeio/noglobe/tree/main/clients); please open
 issues and pull requests there.

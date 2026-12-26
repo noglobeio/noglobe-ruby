@@ -1,0 +1,25 @@
+# A release such as v0.4.1 goes to RubyGems. There is no secret:
+# the registry trusts this workflow of this repository (Trusted Publishing).
+name: Publish
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: The tag must match the version
+        if: github.event_name == 'release'
+        run: test "$GITHUB_REF_NAME" = "v$(ruby -e 'puts Gem::Specification.load("noglobe.gemspec").version')"
+      - run: gem build noglobe.gemspec
+      - uses: rubygems/configure-rubygems-credentials@v2.2.0
+        with: { owner: "${{ vars.RUBYGEMS_OWNER }}" }
+      - run: gem push noglobe-*.gem

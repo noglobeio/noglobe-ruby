@@ -2,33 +2,8 @@
 
 # Written by clients/generate.mjs from docs/api/openapi.json.
 module Noglobe
-  # The calls of the API; see Client.
+  # The calls of the API; see Admin.
   module Calls
-    # Begin two-factor enrollment.
-    def start_mfa_enrollment(current_password: nil)
-      call("POST", path("/auth/mfa/enroll/start"), body: { "current_password" => current_password })
-    end
-
-    # Confirm two-factor enrollment.
-    def finish_mfa_enrollment(enrollment_token:, code:)
-      call("POST", path("/auth/mfa/enroll/finish"), body: { "enrollment_token" => enrollment_token, "code" => code })
-    end
-
-    # Who is signed in, and what they may administer.
-    def get_session
-      call("GET", path("/auth/session"))
-    end
-
-    # Change your password.
-    def change_password(current_password:, new_password:)
-      call("POST", path("/auth/password"), body: { "current_password" => current_password, "new_password" => new_password })
-    end
-
-    # Providers offered on the sign-in page.
-    def list_sign_in_providers
-      call("GET", path("/auth/providers"))
-    end
-
     # List buckets.
     def list_buckets
       call("GET", path("/buckets"))
@@ -55,7 +30,7 @@ module Noglobe
     end
 
     # Replace the bucket policy.
-    def put_bucket_policy(bucket, document:)
+    def set_bucket_policy(bucket, document:)
       call("PUT", path("/buckets/{bucket}/policy", bucket), body: { "document" => document })
     end
 
@@ -85,17 +60,17 @@ module Noglobe
     end
 
     # Replace the lifecycle rules; an empty list removes them.
-    def put_bucket_lifecycle(bucket, rules:)
+    def set_bucket_lifecycle(bucket, rules:)
       call("PUT", path("/buckets/{bucket}/lifecycle", bucket), body: { "rules" => rules })
     end
 
     # Replace the tags of a bucket.
-    def put_bucket_tags(bucket, tags:)
+    def set_bucket_tags(bucket, tags:)
       call("PUT", path("/buckets/{bucket}/tags", bucket), body: { "tags" => tags })
     end
 
     # Replace the rules for web pages of other origins; an empty list removes them.
-    def put_bucket_cors(bucket, rules:)
+    def set_bucket_cors(bucket, rules:)
       call("PUT", path("/buckets/{bucket}/cors", bucket), body: { "rules" => rules })
     end
 
@@ -105,7 +80,7 @@ module Noglobe
     end
 
     # Replace the notification rules; the field queue is ignored.
-    def put_bucket_notifications(bucket, rules:)
+    def set_bucket_notifications(bucket, rules:)
       call("PUT", path("/buckets/{bucket}/notifications", bucket), body: { "rules" => rules })
     end
 
@@ -115,7 +90,7 @@ module Noglobe
     end
 
     # Replace the replication rules; the field queue is ignored.
-    def put_bucket_replication(bucket, rules:)
+    def set_bucket_replication(bucket, rules:)
       call("PUT", path("/buckets/{bucket}/replication", bucket), body: { "rules" => rules })
     end
 
@@ -135,7 +110,7 @@ module Noglobe
     end
 
     # Change a target.
-    def put_target(target, kind:, url:, region: nil, access_key: nil, secret: nil, ca: nil)
+    def update_target(target, kind:, url:, region: nil, access_key: nil, secret: nil, ca: nil)
       call("PUT", path("/admin/targets/{name}", target), body: { "kind" => kind, "url" => url, "region" => region, "access_key" => access_key, "secret" => secret, "ca" => ca })
     end
 
@@ -150,7 +125,7 @@ module Noglobe
     end
 
     # Replace the tags of an object.
-    def put_object_tags(bucket, key:, tags:)
+    def set_object_tags(bucket, key:, tags:)
       call("PUT", path("/buckets/{bucket}/object/tags", bucket), query: { "key" => key }, body: { "tags" => tags })
     end
 
@@ -170,13 +145,8 @@ module Noglobe
     end
 
     # Bring a deleted object back.
-    def undelete_object(bucket, key:, id:)
+    def restore_deleted_object(bucket, key:, id:)
       call("POST", path("/buckets/{bucket}/undelete", bucket), body: { "key" => key, "id" => id })
-    end
-
-    # List one folder level.
-    def list_objects(bucket, prefix: nil, after: nil)
-      call("GET", path("/buckets/{bucket}/objects", bucket), query: { "prefix" => prefix, "after" => after })
     end
 
     # What people without an account can read.
@@ -185,64 +155,33 @@ module Noglobe
     end
 
     # Make an object, a folder or the bucket public or private.
-    def set_public(bucket, path:, public:)
+    def set_public_access(bucket, path:, public:)
       call("PUT", path("/buckets/{bucket}/sharing/public", bucket), body: { "path" => path, "public" => public })
     end
 
     # Create a link to an object.
-    def create_link(bucket, key:, seconds:, download:)
+    def create_share_link(bucket, key:, seconds:, download:)
       call("POST", path("/buckets/{bucket}/sharing/links", bucket), body: { "key" => key, "seconds" => seconds, "download" => download })
     end
 
     # End a link.
-    def end_link(bucket, id:)
+    def delete_share_link(bucket, id:)
       call("DELETE", path("/buckets/{bucket}/sharing/links", bucket), query: { "id" => id })
     end
 
-    # Details of an object.
-    def get_object_details(bucket, key:)
-      call("GET", path("/buckets/{bucket}/object", bucket), query: { "key" => key })
-    end
-
-    # Upload an object (the body is its content).
-    def put_object(bucket, data, key:, overwrite: nil)
-      call("PUT", path("/buckets/{bucket}/object", bucket), query: { "key" => key, "overwrite" => overwrite }, data: data)
-    end
-
-    # Download an object.
-    # With a block, it gets the content piece by piece; otherwise it is returned.
-    def get_object(bucket, key:, version: nil, &block)
-      call("GET", path("/buckets/{bucket}/download", bucket), query: { "key" => key, "version" => version }, raw: true, &block)
-    end
-
-    # Delete keys or a whole prefix, up to 500 objects per call.
+    # Delete up to 1000 keys, or a folder: repeat it while more is true.
     def delete_objects(bucket, keys: nil, prefix: nil)
       call("POST", path("/buckets/{bucket}/delete", bucket), body: { "keys" => keys, "prefix" => prefix })
     end
 
     # Unfinished multipart uploads.
-    def list_uploads(bucket)
+    def list_unfinished_uploads(bucket)
       call("GET", path("/buckets/{bucket}/uploads", bucket))
-    end
-
-    # Begin to upload a large object in parts.
-    def begin_upload(bucket, key:, content_type: nil, overwrite: nil)
-      call("POST", path("/buckets/{bucket}/uploads", bucket), body: { "key" => key, "content_type" => content_type, "overwrite" => overwrite })
     end
 
     # Abort a multipart upload.
     def abort_upload(bucket, key:, id:)
       call("DELETE", path("/buckets/{bucket}/uploads", bucket), query: { "key" => key, "id" => id })
-    end
-
-    # Upload one part (the body is its content): 5 MiB to 5 GiB, the last may be smaller.
-    def upload_part(bucket, data, key:, id:, part:)
-      call("PUT", path("/buckets/{bucket}/uploads/part", bucket), query: { "key" => key, "id" => id, "part" => part }, data: data)
-    end
-
-    # Make an object of the parts.
-    def complete_upload(bucket, key:, id:, parts:, overwrite: nil)
-      call("POST", path("/buckets/{bucket}/uploads/complete", bucket), body: { "key" => key, "id" => id, "parts" => parts, "overwrite" => overwrite })
     end
 
     # List users.
@@ -296,27 +235,27 @@ module Noglobe
     end
 
     # End a session.
-    def end_session(session_id)
+    def delete_session(session_id)
       call("DELETE", path("/iam/sessions/{id}", session_id))
     end
 
     # List a user's access keys.
-    def list_user_keys(user)
+    def list_user_access_keys(user)
       call("GET", path("/iam/users/{name}/keys", user))
     end
 
     # Create an access key or service account.
-    def create_key(user, description: nil, expires_in_days: nil, policy: nil)
+    def create_access_key(user, description: nil, expires_in_days: nil, policy: nil)
       call("POST", path("/iam/users/{name}/keys", user), body: { "description" => description, "expires_in_days" => expires_in_days, "policy" => policy })
     end
 
     # Enable or disable a key.
-    def set_key_status(key_id, status:)
+    def set_access_key_status(key_id, status:)
       call("POST", path("/iam/keys/{id}/status", key_id), body: { "status" => status })
     end
 
     # Delete a key.
-    def delete_key(key_id)
+    def delete_access_key(key_id)
       call("DELETE", path("/iam/keys/{id}", key_id))
     end
 
@@ -366,7 +305,7 @@ module Noglobe
     end
 
     # Create or change a policy.
-    def put_policy(name:, document:)
+    def set_policy(name:, document:)
       call("POST", path("/iam/policies"), body: { "name" => name, "document" => document })
     end
 
@@ -381,7 +320,7 @@ module Noglobe
     end
 
     # Check a document without saving.
-    def check_policy(document:)
+    def validate_policy(document:)
       call("POST", path("/iam/policy-check"), body: { "document" => document })
     end
 
@@ -391,7 +330,7 @@ module Noglobe
     end
 
     # Would this request be allowed?.
-    def simulate(user:, action:, resource:, context: nil)
+    def simulate_policy(user:, action:, resource:, context: nil)
       call("POST", path("/iam/simulate"), body: { "user" => user, "action" => action, "resource" => resource, "context" => context })
     end
 
@@ -411,7 +350,7 @@ module Noglobe
     end
 
     # Change a provider.
-    def put_identity_provider(provider, display_name:, enabled:, issuer:, client_id:, scopes:, username_claim:, create_users:, id: nil, client_secret: nil, groups_claim: nil, group_mappings: nil, default_groups: nil, remove_client_secret: nil)
+    def update_identity_provider(provider, display_name:, enabled:, issuer:, client_id:, scopes:, username_claim:, create_users:, id: nil, client_secret: nil, groups_claim: nil, group_mappings: nil, default_groups: nil, remove_client_secret: nil)
       call("PUT", path("/iam/identity-providers/{id}", provider), body: { "display_name" => display_name, "enabled" => enabled, "issuer" => issuer, "client_id" => client_id, "scopes" => scopes, "username_claim" => username_claim, "create_users" => create_users, "id" => id, "client_secret" => client_secret, "groups_claim" => groups_claim, "group_mappings" => group_mappings, "default_groups" => default_groups, "remove_client_secret" => remove_client_secret })
     end
 
@@ -431,12 +370,12 @@ module Noglobe
     end
 
     # Every access key.
-    def list_all_keys
+    def list_access_keys
       call("GET", path("/security/keys"))
     end
 
     # Every open session.
-    def list_all_sessions
+    def list_sessions
       call("GET", path("/security/sessions"))
     end
 
@@ -461,12 +400,12 @@ module Noglobe
     end
 
     # Check all stored data now.
-    def check_disks
+    def start_disk_check
       call("POST", path("/cluster/scrub"))
     end
 
     # Start or stop moving data to disks and nodes that were added.
-    def rebalance(running:)
+    def set_rebalancing(running:)
       call("POST", path("/cluster/rebalance"), body: { "running" => running })
     end
   end

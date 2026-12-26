@@ -13,7 +13,7 @@ Gem::Specification.new do |s|
   s.files = Dir["lib/**/*.rb"] + %w[README.md LICENSE]
   s.metadata = {
     "source_code_uri" => "https://github.com/noglobeio/noglobe-ruby",
-    "documentation_uri" => "https://noglobe.io/docs/console-api.html",
+    "documentation_uri" => "https://noglobe.io/docs/clients.html",
     "bug_tracker_uri" => "https://github.com/noglobeio/noglobe/issues"
   }
 end

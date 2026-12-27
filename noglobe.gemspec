@@ -2,7 +2,7 @@
 
 Gem::Specification.new do |s|
   s.name = "noglobe"
-  s.version = "0.5.0"
+  s.version = "0.5.1"
   s.summary = "Store files, send links that expire and administer noglobe object storage"
   s.description = "Store files, send links that expire and administer noglobe, S3-compatible object " \
                   "storage for your own servers."

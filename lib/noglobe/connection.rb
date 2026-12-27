@@ -124,6 +124,28 @@ module Noglobe
       { "endpoint" => to_s, "region" => @region }
     end
 
+    # The signed fields of a browser POST upload form, computed without asking
+    # the server.
+    def upload_policy(url, bucket, key_prefix, max_bytes, seconds, content_type, now)
+      time = timestamp(now)
+      expiration = (now.getutc + seconds).strftime("%Y-%m-%dT%H:%M:%SZ")
+      conditions = [{ "bucket" => bucket }, ["starts-with", "$key", key_prefix]]
+      conditions << ["content-length-range", 0, max_bytes] unless max_bytes.nil?
+      conditions << { "Content-Type" => content_type } unless content_type.nil?
+      policy = [JSON.generate("expiration" => expiration, "conditions" => conditions)].pack("m0")
+      signature = OpenSSL::HMAC.hexdigest("SHA256", day_key(time[0, 8]), policy)
+      fields = {
+        "key" => "#{key_prefix}${filename}",
+        "x-amz-algorithm" => "AWS4-HMAC-SHA256",
+        "x-amz-credential" => "#{@access_key}/#{scope(time)}",
+        "x-amz-date" => time,
+        "policy" => policy,
+        "x-amz-signature" => signature
+      }
+      fields["Content-Type"] = content_type unless content_type.nil?
+      { "url" => "#{url.scheme}://#{Connection.host(url)}/#{bucket}", "fields" => fields }
+    end
+
     private
 
     def signed(method, path, query, headers, body)

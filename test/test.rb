@@ -63,6 +63,10 @@ equal(VECTOR, example.create_link("statements", "2026/müştəri 1.pdf", **vecto
 equal(VECTOR, example.create_link("statements", "2026/müştəri 1.pdf".b, **vector))
 public_one = Noglobe::Client.new(endpoint: "http://10.0.0.1:9000", public_endpoint: "https://files.example.com/", **keys)
 equal(VECTOR, public_one.create_link("statements", "2026/müştəri 1.pdf", **vector))
+form = example.create_upload_form("uploads", key_prefix: "customer-42/", max_bytes: 1_048_576, expires_in: DAY, content_type: "image/png", now: Time.utc(2026, 1, 2, 3, 4, 5))
+equal("https://files.example.com/uploads", form["url"])
+equal("customer-42/${filename}", form["fields"]["key"])
+equal("ea030c09f68528e65da521417c7b703e6a972bb0e9c274eccc199316632cb806", form["fields"]["x-amz-signature"])
 [example, Noglobe::Admin.new(endpoint: "https://files.example.com", **keys)].each do |object|
   equal("#<#{object.class} https://files.example.com>", object.inspect)
   object.instance_variables.each { |name| check(!object.instance_variable_get(name).inspect.include?("EXAMPLEKEY")) }
@@ -236,6 +240,15 @@ equal("200", get.call(client.create_link(bucket, odd, expires_in: 60)).code)
 put = URI(client.create_upload_link(bucket, "from-browser.txt", expires_in: 60))
 equal("200", Net::HTTP.start(put.host, put.port) { |h| h.send_request("PUT", put.request_uri, "sent", "content-type" => "text/plain") }.code)
 equal("sent", client.download(bucket, "from-browser.txt"))
+uform = client.create_upload_form(bucket, key_prefix: "forms/", max_bytes: 1 << 20, content_type: "text/plain")
+boundary = "----noglobe-ruby-test"
+mbody = +""
+uform["fields"].each { |fname, fvalue| mbody << "--#{boundary}\r\nContent-Disposition: form-data; name=\"#{fname}\"\r\n\r\n#{fvalue}\r\n" }
+mbody << "--#{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"note.txt\"\r\nContent-Type: text/plain\r\n\r\nruby browser upload\r\n--#{boundary}--\r\n"
+uuri = URI(uform["url"])
+posted = Net::HTTP.start(uuri.host, uuri.port) { |h| h.send_request("POST", uuri.request_uri, mbody, "content-type" => "multipart/form-data; boundary=#{boundary}") }
+equal("204", posted.code)
+equal("ruby browser upload", client.download(bucket, "forms/note.txt"))
 wrong = Noglobe::Client.new(**options, secret_key: "wrong")
 fails(Noglobe::Error, 403, "AccessDenied") { wrong.get_info(bucket, odd) }
 fails(Noglobe::Error, 403, "AccessDenied") { wrong.exists?(bucket, odd) }

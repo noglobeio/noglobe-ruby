@@ -149,6 +149,16 @@ module Noglobe
       @connection.link(@public_url, "PUT", object_path(bucket, key), seconds(expires_in, 1, 7 * DAY), {}, Time.now)
     end
 
+    # A signed HTML form for a browser to POST a file straight to +bucket+,
+    # without the access key reaching the browser. Unlike +create_upload_link+
+    # it carries a POST policy that limits the key prefix, the size and the
+    # content type. Returns a hash with "url" and "fields". Computed without
+    # asking the server.
+    def create_upload_form(bucket, key_prefix: "", max_bytes: nil, expires_in: 3600, content_type: nil, now: Time.now)
+      secs = seconds(expires_in, 1, 7 * DAY)
+      @connection.upload_policy(@public_url, bucket, key_prefix, max_bytes, secs, content_type, now)
+    end
+
     # Without the keys.
     def inspect
       "#<#{self.class} #{@connection}>"
